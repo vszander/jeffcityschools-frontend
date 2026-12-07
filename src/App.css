@@ -262,3 +262,8 @@ h1 {
 code {
   color: #e0f2fe;
 }
+
+.dragonball-home-link {
+  background: linear-gradient(135deg, #ed3346, #a81730);
+  border-color: rgba(255, 255, 255, .2);
+}

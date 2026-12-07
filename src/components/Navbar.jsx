@@ -107,6 +107,7 @@ export default function Navbar() {
 
       <nav className="nav-links" aria-label="Primary navigation">
         <a href="/">Home</a>
+        <a href="/#/dragonball">DragonBall</a>
 
         {caps.can_view_curriculum && <a href={CURRICULUM_URL}>Curriculum</a>}
 

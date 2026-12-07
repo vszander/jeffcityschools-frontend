@@ -21,6 +21,9 @@ export default function Home() {
             <a className="primary-link" href={curriculum_url}>
               Open Curriculum Browser
             </a>
+            <a className="primary-link dragonball-home-link" href="/#/dragonball">
+              Enter DragonBall
+            </a>
           </div>
 
           <p className="dev-note">
