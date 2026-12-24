@@ -6,7 +6,7 @@ const BACKEND_BASE_URL =
   import.meta.env.VITE_BACKEND_BASE_URL || "https://backend.jeffcityschools.net";
 const SESSION_URL =
   import.meta.env.VITE_AUTH_SESSION_URL || `${BACKEND_BASE_URL}/api/auth/session/`;
-const LOGO_URL = "/images/dragonball-engineering-logo.png";
+const LOGO_URL = "https://imagedelivery.net/W308T4lESzXbW3jX49a-3g/6c142558-e21b-46f3-e76a-c01a66d8b000/public";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function roleFor(user) {
@@ -85,7 +85,7 @@ export default function DragonBall() {
   const capabilities = auth.user?.capabilities || {};
   const role = roleFor(auth.user);
   const canMaintainPools = auth.authenticated && (
-    role === "teacher" ||
+    ["teacher", "staff", "trusted_student"].includes(role) ||
     hasCapability(capabilities, "can_manage_question_pools", "can_manage_dragonball")
   );
   const canSubmitPool = auth.authenticated && (
@@ -207,7 +207,10 @@ export default function DragonBall() {
               <p>Build and curate the questions that power a round.</p>
             </div>
             {auth.loading ? <span className="access-note">Checking access…</span> : canMaintainPools ? (
-              <a className="resource-link" href={`${BACKEND_BASE_URL}/dragonball/teacher/pools/`}>Maintain question pools <span aria-hidden="true">→</span></a>
+              <div className="contribution-actions teacher-desk-actions">
+                <a className="resource-link" href={`${BACKEND_BASE_URL}/dragonball/teacher/pools/`}>Manage pools and questions <span aria-hidden="true">→</span></a>
+                <a className="resource-link" href={`${BACKEND_BASE_URL}/dragonball/teacher/questions/import/`}>Import question CSV <span aria-hidden="true">→</span></a>
+              </div>
             ) : <span className="access-note">Teacher access required</span>}
           </article>
 
