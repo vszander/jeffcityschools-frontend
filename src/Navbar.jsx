@@ -23,12 +23,17 @@ function safeCaps(session) {
 
 function getCookie(name) {
   const prefix = `${name}=`;
-  const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  const item = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
   return item ? decodeURIComponent(item.slice(prefix.length)) : "";
 }
 
 function loginHref() {
-  const next = `${window.location.pathname}${window.location.search}${window.location.hash}` || "/#/dragonball";
+  const next =
+    `${window.location.pathname}${window.location.search}${window.location.hash}` ||
+    "/#/dragonball";
   return `/#/auth?next=${encodeURIComponent(next)}`;
 }
 
@@ -97,17 +102,43 @@ export default function Navbar() {
 
   async function signOut() {
     try {
-      const csrfResponse = await fetch(`${AUTH_API_URL}/csrf/`, { credentials: "include" });
-      if (!csrfResponse.ok) throw new Error("Could not initialize logout.");
-      const csrf = getCookie("csrftoken");
-      const response = await fetch(`${AUTH_API_URL}/logout-json/`, {
-        method: "POST", credentials: "include",
-        headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest", Accept: "application/json" },
+      const csrfResponse = await fetch(`${AUTH_API_URL}/csrf/`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
       });
-      if (!response.ok) throw new Error("Logout failed.");
+
+      if (!csrfResponse.ok) {
+        throw new Error("Could not initialize logout.");
+      }
+
+      const csrfData = await csrfResponse.json().catch(() => ({}));
+      const csrf =
+        csrfData.csrfToken || csrfData.csrf || getCookie("csrftoken");
+
+      if (!csrf) {
+        throw new Error("Could not get the security token for logout.");
+      }
+
+      const response = await fetch(`${AUTH_API_URL}/logout-json/`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "X-CSRFToken": csrf,
+          "X-Requested-With": "XMLHttpRequest",
+          Accept: "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Logout failed (${response.status}).`);
+      }
+
       window.location.assign("/");
     } catch (error) {
-      setSession((current) => ({ ...current, error: error.message || "Logout failed." }));
+      setSession((current) => ({
+        ...current,
+        error: error.message || "Logout failed.",
+      }));
     }
   }
 
@@ -147,7 +178,18 @@ export default function Navbar() {
         ) : session.authenticated ? (
           <span className="session-pill session-ok">
             {userLabel(session)}
-            <button className="session-pill session-login" type="button" onClick={signOut} style={{ background: "transparent", border: 0, color: "inherit", font: "inherit", cursor: "pointer" }}>
+            <button
+              className="session-pill session-login"
+              type="button"
+              onClick={signOut}
+              style={{
+                background: "transparent",
+                border: 0,
+                color: "inherit",
+                font: "inherit",
+                cursor: "pointer",
+              }}
+            >
               Logout
             </button>
           </span>
