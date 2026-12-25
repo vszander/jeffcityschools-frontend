@@ -6,22 +6,15 @@ const BACKEND_BASE_URL =
 
 const SESSION_URL =
   import.meta.env.VITE_AUTH_SESSION_URL ||
-  `${BACKEND_BASE_URL}/api/auth/session/`;
+  `${BACKEND_BASE_URL}/api/auth/status/`;
+const AUTH_API_URL = `${BACKEND_BASE_URL}/api/auth`;
 
 const CURRICULUM_URL =
   import.meta.env.VITE_CURRICULUM_URL || `${BACKEND_BASE_URL}/curriculum/`;
 
-const FRONTEND_BASE_URL =
-  import.meta.env.VITE_FRONTEND_BASE_URL || "https://www.jeffcityschools.net";
-
-const LOGIN_URL =
-  import.meta.env.VITE_LOGIN_URL ||
-  `${BACKEND_BASE_URL}/accounts/login/?next=${encodeURIComponent(FRONTEND_BASE_URL)}`;
-
-const LOGOUT_URL =
-  import.meta.env.VITE_LOGOUT_URL ||
-  `${BACKEND_BASE_URL}/accounts/logout/?next=${encodeURIComponent(FRONTEND_BASE_URL)}`;
-
+const CURRICULUM_MANAGE_URL =
+  import.meta.env.VITE_CURRICULUM_MANAGE_URL ||
+  `${BACKEND_BASE_URL}/curriculum/planner/`;
 const ADMIN_URL =
   import.meta.env.VITE_ADMIN_URL || `${BACKEND_BASE_URL}/admin/`;
 
@@ -29,6 +22,22 @@ const SITE_ENV = import.meta.env.VITE_SITE_ENV || import.meta.env.MODE;
 
 function safeCaps(session) {
   return session?.user?.capabilities || {};
+}
+
+function getCookie(name) {
+  const prefix = `${name}=`;
+  const item = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return item ? decodeURIComponent(item.slice(prefix.length)) : "";
+}
+
+function loginHref() {
+  const next =
+    `${window.location.pathname}${window.location.search}${window.location.hash}` ||
+    "/#/dragonball";
+  return `/#/auth?next=${encodeURIComponent(next)}`;
 }
 
 function userLabel(session) {
@@ -94,6 +103,48 @@ export default function Navbar() {
 
   const caps = safeCaps(session);
 
+  async function signOut() {
+    try {
+      const csrfResponse = await fetch(`${AUTH_API_URL}/csrf/`, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("Could not initialize logout.");
+      }
+
+      const csrfData = await csrfResponse.json().catch(() => ({}));
+      const csrf =
+        csrfData.csrfToken || csrfData.csrf || getCookie("csrftoken");
+
+      if (!csrf) {
+        throw new Error("Could not get the security token for logout.");
+      }
+
+      const response = await fetch(`${AUTH_API_URL}/logout-json/`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "X-CSRFToken": csrf,
+          "X-Requested-With": "XMLHttpRequest",
+          Accept: "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Logout failed (${response.status}).`);
+      }
+
+      window.location.assign("/");
+    } catch (error) {
+      setSession((current) => ({
+        ...current,
+        error: error.message || "Logout failed.",
+      }));
+    }
+  }
+
   return (
     <header className="site-navbar">
       <a className="brand-link" href="/">
@@ -107,11 +158,13 @@ export default function Navbar() {
 
       <nav className="nav-links" aria-label="Primary navigation">
         <a href="/">Home</a>
-        <a href="/#/dragonball">DragonBall</a>
+        <a href="/#/dragonball">DragonBall Run </a>
 
         {caps.can_view_curriculum && <a href={CURRICULUM_URL}>Curriculum</a>}
 
-        {caps.can_edit_curriculum && <a href={ADMIN_URL}>Manage Curriculum</a>}
+        {caps.can_edit_curriculum && (
+          <a href={CURRICULUM_MANAGE_URL}>Manage Curriculum</a>
+        )}
 
         {caps.can_view_iot && <a href="/iot">IoT Dashboard</a>}
 
@@ -130,12 +183,23 @@ export default function Navbar() {
         ) : session.authenticated ? (
           <span className="session-pill session-ok">
             {userLabel(session)}
-            <a className="session-pill session-login" href={LOGOUT_URL}>
+            <button
+              className="session-pill session-login"
+              type="button"
+              onClick={signOut}
+              style={{
+                background: "transparent",
+                border: 0,
+                color: "inherit",
+                font: "inherit",
+                cursor: "pointer",
+              }}
+            >
               Logout
-            </a>
+            </button>
           </span>
         ) : (
-          <a className="session-pill session-login" href={LOGIN_URL}>
+          <a className="session-pill session-login" href={loginHref()}>
             Login
           </a>
         )}
