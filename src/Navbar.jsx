@@ -12,6 +12,9 @@ const AUTH_API_URL = `${BACKEND_BASE_URL}/api/auth`;
 const CURRICULUM_URL =
   import.meta.env.VITE_CURRICULUM_URL || `${BACKEND_BASE_URL}/curriculum/`;
 
+const CURRICULUM_MANAGE_URL =
+  import.meta.env.VITE_CURRICULUM_MANAGE_URL ||
+  `${BACKEND_BASE_URL}/curriculum/planner/`;
 const ADMIN_URL =
   import.meta.env.VITE_ADMIN_URL || `${BACKEND_BASE_URL}/admin/`;
 
@@ -159,7 +162,9 @@ export default function Navbar() {
 
         {caps.can_view_curriculum && <a href={CURRICULUM_URL}>Curriculum</a>}
 
-        {caps.can_edit_curriculum && <a href={ADMIN_URL}>Manage Curriculum</a>}
+        {caps.can_edit_curriculum && (
+          <a href={CURRICULUM_MANAGE_URL}>Manage Curriculum</a>
+        )}
 
         {caps.can_view_iot && <a href="/iot">IoT Dashboard</a>}
 
